@@ -9,6 +9,25 @@
 - **Challenge reference:** MACRA/ICT4D/DPCRIS/2026/12/01 (advert issued 11 December 2026)
 - **Delivery model:** Team-based delivery across 12 specialist workstreams, mapped to at most five declared team members and coordinated by the Project Lead
 - **Proposal submission:** on or before 10 January 2027, 10:00 hours, to ict4development@macra.mw
+- **Owner and author:** Moses Chazama, individual entrant (account `moseschazama`)
+- **Source repository:** https://github.com/moseschazama/macra-DPCRIS
+- **Authorship rule:** every commit in this repository is authored by the owner. No AI tool, code generator or other automated service is listed as an author, co-author or contributor. Run `git log --format="%an <%ae>"` to confirm.
+
+### 1.1 System addresses
+
+| Address | Purpose | Notes |
+|---|---|---|
+| `http://127.0.0.1:8000` | Local web application | Start with `php artisan serve`. Demo use only. |
+| `/login` | Sign-in for all four portals | One form, role detected from the account |
+| `/macra` | MACRA command centre | MACRA Admin and MACRA Officer; TOTP code required |
+| `/operator` | Operator portal | Operator Administrator, Branch Manager, Agent |
+| `/agent` | Field-agent workspace (installable PWA) | Offline queue, capture, sync |
+| `/account` | Customer account | Parcels, addresses, complaints |
+| `/track` | Public tracking | Code-verified result for the receiver |
+| `/api/v1` | Versioned JSON API | Token auth. Agent, connector and public groups. |
+| `https://dpcris.mw/track/{trackingNo}` | Address written inside QR labels | Demo domain. It is not live; change the host in `.env` before printing real labels. |
+
+Addresses are recorded here only when they exist or are produced by the code. Any production host is added after deployment and approval.
 
 ## 2. Purpose
 Build one integrated, multi-tenant national platform that links postal and courier operators, their field agents, senders and receivers, external operator systems and MACRA regulatory officers. The platform combines operational parcel tracking with licensing visibility, financial assurance, compliance monitoring, consumer protection and explainable regulatory alerting, as required by the MACRA advert and (once retrieved) the detailed Terms of Reference.

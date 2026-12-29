@@ -144,6 +144,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for branching, commit, review and docum
 
 Additional contributors will be listed here and in the team responsibility matrix as they join the project.
 
+No AI tool, code generator or automated service is listed as an author, co-author or contributor. All commits are authored by the owner above. The project owner, the repository address and every system address are recorded in `docs/01_PROJECT_CHARTER.md` (section 1 and section 1.1).
+
 ## Licence
 
 Proprietary — developed for the Malawi Communications Regulatory Authority (MACRA) under the 2026 Build Digital Innovation Challenge. See `composer.json` for details.
