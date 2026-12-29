@@ -15,6 +15,7 @@
             ['macra.standards.index', 'Standards', 'standards.view'],
             ['macra.complaints.index', 'Complaints', 'complaints.view'],
             ['macra.reports.index', 'Reports', 'reports.view'],
+            ['macra.intelligence', 'Intelligence', 'reports.view'],
             ['macra.audit.index', 'Audit trail', 'audit.view'],
             ['macra.users.index', 'Users', 'users.view'],
             ['macra.settings.index', 'Settings', 'settings.manage'],
@@ -23,6 +24,7 @@
         $items = [
             ['customer.dashboard', 'My parcels', ''],
             ['customer.messages', 'Messages', ''],
+            ['customer.profile', 'Profile & privacy', ''],
             ['customer.addresses', 'Addresses', ''],
             ['portal.complaints', 'Complaints', ''],
             ['portal.track', 'Track parcel', ''],
@@ -45,6 +47,7 @@
             ['operator.imports.index', 'CSV imports', 'imports.manage'],
             ['operator.api-clients.index', 'API clients', 'api-clients.manage'],
             ['operator.devices.index', 'Devices', 'devices.manage'],
+            ['operator.network.index', 'Branches & agents', 'users.manage'],
             ['operator.users.index', 'Users', 'users.view'],
             ['operator.reports.index', 'Reports', 'reports.view'],
         ];

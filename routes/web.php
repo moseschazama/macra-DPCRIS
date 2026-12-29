@@ -26,6 +26,7 @@ use App\Http\Controllers\Operator\DashboardController as OperatorDashboardContro
 use App\Http\Controllers\Operator\DeviceController as OperatorDeviceController;
 use App\Http\Controllers\Operator\ImportController as OperatorImportController;
 use App\Http\Controllers\Operator\LicenceController as OperatorLicenceController;
+use App\Http\Controllers\Operator\NetworkController as OperatorNetworkController;
 use App\Http\Controllers\Operator\ParcelController as OperatorParcelController;
 use App\Http\Controllers\Operator\ReportController as OperatorReportController;
 use App\Http\Controllers\Operator\StandardController as OperatorStandardController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Operator\TariffController as OperatorTariffController;
 use App\Http\Controllers\Operator\TraceController as OperatorTraceController;
 use App\Http\Controllers\Operator\UserController as OperatorUserController;
 use App\Http\Controllers\PublicPortalController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -58,6 +60,16 @@ Route::get('/complaints/{reference}', [PublicPortalController::class, 'complaint
 Route::post('/complaints/{reference}/survey', [PublicPortalController::class, 'complaintsSurvey'])->name('portal.complaints.survey');
 Route::get('/privacy', [PublicPortalController::class, 'privacy'])->name('portal.privacy');
 Route::get('/api-docs', [PublicPortalController::class, 'apiDocs'])->name('portal.api_docs');
+Route::get('/send', [PublicPortalController::class, 'sendParcel'])->name('portal.send');
+Route::get('/service-points', [PublicPortalController::class, 'servicePoints'])->name('portal.service_points');
+Route::get('/help', [PublicPortalController::class, 'help'])->name('portal.help');
+Route::post('/language', function (Request $request) {
+    $locale = $request->validate(['locale' => ['required', 'in:en,ny']])['locale'];
+    $request->session()->put('locale', $locale);
+    app()->setLocale($locale);
+
+    return redirect()->back();
+})->name('portal.language');
 Route::get('/register', [CustomerAccountController::class, 'showRegister'])->name('customer.register');
 Route::post('/register', [CustomerAccountController::class, 'register'])->middleware('throttle:login')->name('customer.register.submit');
 Route::get('/merchants/register', [MerchantController::class, 'showRegister'])->name('merchant.register');
@@ -85,6 +97,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:consumer'])->prefix('account')->name('customer.')->group(function () {
     Route::get('/', [CustomerAccountController::class, 'dashboard'])->name('dashboard');
     Route::get('/messages', [CustomerAccountController::class, 'messages'])->name('messages');
+    Route::get('/profile', [CustomerAccountController::class, 'profile'])->name('profile');
+    Route::put('/profile', [CustomerAccountController::class, 'updateProfile'])->name('profile.update');
     Route::get('/addresses', [CustomerAccountController::class, 'addresses'])->name('addresses');
     Route::post('/addresses', [CustomerAccountController::class, 'storeAddress'])->name('addresses.store');
     Route::delete('/addresses/{address}', [CustomerAccountController::class, 'deleteAddress'])->name('addresses.destroy');
@@ -157,6 +171,9 @@ Route::prefix('operator')->name('operator.')->middleware(['auth', 'mfa', 'role:o
     Route::post('/users', [OperatorUserController::class, 'store'])->middleware('permission:users.manage')->name('users.store');
 
     Route::get('/reports', [OperatorReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
+    Route::get('/network', [OperatorNetworkController::class, 'index'])->middleware('permission:users.manage')->name('network.index');
+    Route::post('/network/branches', [OperatorNetworkController::class, 'storeBranch'])->middleware('permission:users.manage')->name('network.branches.store');
+    Route::post('/network/agents', [OperatorNetworkController::class, 'storeAgent'])->middleware('permission:users.manage')->name('network.agents.store');
 });
 
 /*
@@ -212,4 +229,5 @@ Route::prefix('macra')->name('macra.')->middleware(['auth', 'mfa', 'role:macra_a
     Route::post('/settings', [MacraSettingController::class, 'update'])->middleware('permission:settings.manage')->name('settings.update');
 
     Route::get('/reports', [MacraReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
+    Route::get('/intelligence', [MacraDashboardController::class, 'intelligence'])->middleware('permission:reports.view')->name('intelligence');
 });

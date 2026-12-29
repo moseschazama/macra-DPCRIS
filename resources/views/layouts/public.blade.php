@@ -20,6 +20,8 @@
         </a>
         <nav class="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
             <a href="{{ route('portal.track') }}" class="hover:text-indigo-600">Track</a>
+            <a href="{{ route('portal.send') }}" class="hover:text-indigo-600">Send</a>
+            <a href="{{ route('portal.service_points') }}" class="hover:text-indigo-600">Service points</a>
             <a href="{{ route('merchant.register') }}" class="hover:text-indigo-600">For merchants</a>
             <a href="{{ route('portal.chat') }}" class="hover:text-indigo-600">Assistant</a>
             <a href="{{ route('portal.complaints') }}" class="hover:text-indigo-600">Complaints</a>
@@ -27,6 +29,11 @@
             <a href="{{ route('portal.privacy') }}" class="hover:text-indigo-600">Privacy</a>
         </nav>
         <div class="flex items-center gap-2">
+            <form method="POST" action="{{ route('portal.language') }}">
+                @csrf
+                <input type="hidden" name="locale" value="{{ app()->getLocale() === 'ny' ? 'en' : 'ny' }}">
+                <button type="submit" class="rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100">{{ app()->getLocale() === 'ny' ? 'EN' : 'NY' }}</button>
+            </form>
             @auth
                 <a href="{{ route('dashboard') }}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500">Dashboard</a>
             @else
@@ -37,6 +44,8 @@
     </div>
     <div class="flex gap-4 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs font-medium text-slate-600 md:hidden">
         <a href="{{ route('portal.track') }}" class="whitespace-nowrap">Track</a>
+        <a href="{{ route('portal.send') }}" class="whitespace-nowrap">Send</a>
+        <a href="{{ route('portal.service_points') }}" class="whitespace-nowrap">Service points</a>
         <a href="{{ route('portal.chat') }}" class="whitespace-nowrap">Assistant</a>
         <a href="{{ route('portal.complaints') }}" class="whitespace-nowrap">Complaints</a>
         <a href="{{ route('portal.api_docs') }}" class="whitespace-nowrap">API docs</a>

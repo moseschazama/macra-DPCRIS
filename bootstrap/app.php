@@ -5,6 +5,7 @@ use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\EnsureMfa;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.client' => AuthenticateApiClient::class,
         ]);
 
-        $middleware->web(append: [AssignRequestId::class]);
+        $middleware->web(append: [AssignRequestId::class, SetLocale::class]);
         $middleware->api(append: [AssignRequestId::class]);
 
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));

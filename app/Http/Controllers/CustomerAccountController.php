@@ -125,6 +125,53 @@ class CustomerAccountController extends Controller
         ]);
     }
 
+    public function profile(Request $request): View
+    {
+        $user = $request->user();
+        $customer = $user->customer;
+        abort_if($customer === null, 403);
+
+        return view('customer.profile', [
+            'user' => $user,
+            'customer' => $customer,
+        ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $customer = $user->customer;
+        abort_if($customer === null, 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:40'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,'.$user->id],
+        ]);
+
+        $user->forceFill([
+            'name' => $data['name'],
+            'phone' => $data['phone'],
+            'email' => $data['email'],
+        ])->save();
+
+        $customer->forceFill([
+            'name' => $data['name'],
+            'phone_enc' => $this->pii->encrypt($data['phone']),
+            'phone_hash' => $this->pii->hashPhone($data['phone']),
+            'email_enc' => $this->pii->encrypt($data['email']),
+            'email_hash' => $this->pii->hashEmail($data['email']),
+            'name' => $data['name'],
+        ])->save();
+
+        $this->audit->log('customer.profile_updated', $customer, [
+            'name' => $data['name'],
+            'email' => $data['email'],
+        ], $user->id, 'user', $user->name);
+
+        return redirect()->route('customer.profile')->with('status', 'Profile updated.');
+    }
+
     public function addresses(Request $request): View
     {
         $customer = $request->user()->customer;

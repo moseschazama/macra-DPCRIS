@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ParcelEventType;
+use App\Models\Branch;
 use App\Models\Complaint;
 use App\Models\ComplianceAlert;
+use App\Models\District;
 use App\Models\EvidenceFile;
 use App\Models\Operator;
 use App\Models\Parcel;
@@ -300,6 +302,41 @@ class PublicPortalController extends Controller
     public function privacy(): View
     {
         return view('public.privacy');
+    }
+
+    public function sendParcel(): View
+    {
+        $operators = Operator::query()->where('status', 'active')->orderBy('name')->get();
+        $districts = District::query()->orderBy('name')->get();
+
+        return view('public.send', compact('operators', 'districts'));
+    }
+
+    public function servicePoints(Request $request): View
+    {
+        $districtId = $request->integer('district_id');
+        $operatorId = $request->integer('operator_id');
+        $query = Branch::query()->with(['operator', 'district'])->whereHas('operator', fn ($q) => $q->where('status', 'active'));
+
+        if ($districtId > 0) {
+            $query->where('district_id', $districtId);
+        }
+        if ($operatorId > 0) {
+            $query->where('operator_id', $operatorId);
+        }
+
+        return view('public.service_points', [
+            'branches' => $query->orderBy('name')->paginate(20)->withQueryString(),
+            'districts' => District::query()->orderBy('name')->get(),
+            'operators' => Operator::query()->where('status', 'active')->orderBy('name')->get(),
+            'districtId' => $districtId,
+            'operatorId' => $operatorId,
+        ]);
+    }
+
+    public function help(): View
+    {
+        return view('public.help');
     }
 
     public function apiDocs(): View
