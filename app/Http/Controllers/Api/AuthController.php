@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AgentDevice;
+use App\Models\Customer;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\PiiHasher;
 use App\Services\TotpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -122,6 +126,62 @@ class AuthController extends Controller
             ] : null,
             'device' => $device !== null ? ['uuid' => $device->device_uuid] : null,
         ]);
+    }
+
+    /**
+     * Consumer self-registration from the mobile application.
+     *
+     * Only the consumer role can be created here. Courier agent accounts are
+     * issued by an operator administrator, so the app can never mint an agent
+     * identity through this endpoint.
+     */
+    public function register(Request $request, PiiHasher $pii, AuditLogger $audit): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'phone' => ['required', 'string', 'max:40'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'device_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $user = User::query()->create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'password' => Hash::make($data['password']),
+            'status' => 'active',
+        ]);
+        $user->roles()->sync([Role::query()->where('name', 'consumer')->firstOrFail()->id]);
+
+        $customer = Customer::query()->create([
+            'user_id' => $user->id,
+            'name' => $data['name'],
+            'phone_enc' => $pii->encrypt($data['phone']),
+            'phone_hash' => $pii->hashPhone($data['phone']),
+            'email_enc' => $pii->encrypt($data['email']),
+            'email_hash' => $pii->hashEmail($data['email']),
+        ]);
+
+        $token = $user->createToken($data['device_name'] ?? 'dpcris-api', ['consumer'], now()->addDays(14));
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $audit->log('api.register', $customer, ['email' => $data['email']], $user->id, 'user', $user->name);
+
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'abilities' => ['consumer'],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'roles' => $user->roles->pluck('name')->values(),
+            ],
+            'agent' => null,
+            'device' => null,
+        ], 201);
     }
 
     public function me(Request $request): JsonResponse

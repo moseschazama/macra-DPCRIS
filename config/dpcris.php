@@ -73,7 +73,7 @@ return [
         'traces.respond', 'traces.manage',
         'imports.manage',
         'complaints.view', 'complaints.manage', 'complaints.respond',
-        'reports.view', 'audit.view', 'users.view', 'users.manage',
+        'reports.view', 'fees.view', 'fees.manage', 'audit.view', 'users.view', 'users.manage',
         'settings.manage', 'api-clients.manage', 'devices.manage',
     ],
 
@@ -90,8 +90,8 @@ return [
                 'dashboard.view', 'parcels.view', 'licensing.view', 'licensing.manage',
                 'tariffs.view', 'tariffs.manage', 'standards.view', 'standards.manage',
                 'alerts.view', 'alerts.manage', 'traces.manage', 'imports.manage',
-                'complaints.view', 'complaints.manage', 'reports.view', 'audit.view',
-                'users.view', 'settings.manage',
+                'complaints.view', 'complaints.manage', 'reports.view', 'fees.view', 'fees.manage',
+                'audit.view', 'users.view', 'settings.manage',
             ],
         ],
         'operator_admin' => [
@@ -101,7 +101,7 @@ return [
                 'dashboard.view', 'parcels.view', 'parcels.manage', 'licensing.view',
                 'tariffs.view', 'tariffs.manage', 'standards.view', 'alerts.view',
                 'traces.respond', 'imports.manage', 'complaints.view', 'complaints.respond',
-                'reports.view', 'users.view', 'users.manage', 'api-clients.manage', 'devices.manage',
+                'reports.view', 'fees.view', 'users.view', 'users.manage', 'api-clients.manage', 'devices.manage',
             ],
         ],
         'branch_manager' => [

@@ -1,5 +1,7 @@
 # Project Charter - DPCRIS
 
+> **Update, 29 December 2026:** the Terms of Reference and dataset are received. The charter scope below now follows the ToR layers and requirement IDs. Implementation status per requirement is in `02_REQUIREMENTS_TRACEABILITY_MATRIX.md`; the API contract is in `05_API_SPECIFICATION.md`.
+
 ## 1. Project identity
 - **Project name:** Digital Postal and Courier Regulatory Information System (DPCRIS)
 - **Working brand (optional, unverified):** MTSANJE - Digital Postal & Courier Intelligence Platform

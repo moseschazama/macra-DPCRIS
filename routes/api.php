@@ -3,11 +3,13 @@
 use App\Http\Controllers\Api\AgentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ConnectorController;
+use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\PublicController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('api.login');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:login')->name('api.register');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.me');
@@ -16,7 +18,13 @@ Route::prefix('v1')->group(function () {
         Route::prefix('agent')->group(function () {
             Route::get('/bootstrap', [AgentController::class, 'bootstrap'])->name('api.agent.bootstrap');
             Route::get('/parcels', [AgentController::class, 'parcels'])->name('api.agent.parcels');
+            Route::get('/parcels/{trackingNo}/label', [AgentController::class, 'label'])->name('api.agent.parcels.label');
             Route::post('/sync', [AgentController::class, 'sync'])->name('api.agent.sync');
+        });
+
+        Route::prefix('customer')->group(function () {
+            Route::get('/parcels', [CustomerController::class, 'parcels'])->name('api.customer.parcels');
+            Route::get('/complaints', [CustomerController::class, 'complaints'])->name('api.customer.complaints');
         });
     });
 

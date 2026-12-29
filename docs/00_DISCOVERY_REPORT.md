@@ -1,5 +1,7 @@
 # DPCRIS Discovery Report
 
+> **Update, 29 December 2026 (later the same day):** the detailed Terms of Reference and the dataset are now available in the project folder (`DCPRIS COMPREHENSIVE TERMS OF REFERENCE.pdf`, `TRACK 1 WORKFLOW.pdf`, `DPCRIS DUMMY DATA.xlsx`). Section 1 below records the earlier discovery state and is kept for history. **The current requirement baseline is `02_REQUIREMENTS_TRACEABILITY_MATRIX.md`, which maps every ToR item (P1-01 to X-10) to the code that exists.** The system is built: public site, customer and merchant portals, field-agent PWA and mobile app, operator portal, MACRA command centre, JSON API and automated tests. Fees, revenue reconciliation, report export, QR labels and officer mobile alerts are still open.
+
 - **Date of discovery:** 29 December 2026
 - **Prepared by:** Moses Chazama (Project Lead)
 - **Sources inspected:** MACRA 2026 Build Digital Innovation Challenge advert (9 pages, downloaded from macra.mw and saved at `docs/source/MACRA_DPCRIS_Challenge_Advert_2026-12-11.pdf`); public MACRA challenge page; public notices corroborating the challenge; detailed ToR link `https://bit.ly/4jpcNKe`.
@@ -9,7 +11,7 @@
 | Source | Status | Notes |
 |---|---|---|
 | MACRA 2026 Build Digital Innovation Challenge advert (PDF, 9 pages) | **Retrieved and read in full** | Primary authority for this planning pack. Challenge Ref. `MACRA/ICT4D/DPCRIS/2026/12/01`, issued 11 Dec 2026. |
-| Detailed Terms of Reference (ToR) | **NOT RETRIEVED - BLOCKER** | `bit.ly/4jpcNKe` resolves to a MACRA SharePoint folder (`TRACK 1 DCPRIS DOCUMENTATION`). Anonymous access returns the Microsoft sign-in page; the SharePoint REST endpoint returns HTTP 403. |
+| Detailed Terms of Reference (ToR) | **RETRIEVED (update)** | The earlier link failed. The ToR PDF and the TRACK 1 workflow/dataset PDF were supplied and are read in full. Requirement IDs P1-01 to X-10 are now the baseline in `02_REQUIREMENTS_TRACEABILITY_MATRIX.md`. The original failure is kept below for history. |
 | Supplied two-page announcement summary | Available in the prompt only | Consistent with the advert; the advert is treated as the authoritative version. |
 | MACRA challenge web page | Read via search results | Confirms prizes, submission email and ToR link. |
 

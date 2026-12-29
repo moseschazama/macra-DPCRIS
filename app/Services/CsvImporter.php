@@ -9,6 +9,7 @@ use App\Models\Parcel;
 use App\Models\User;
 use DomainException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Throwable;
 
@@ -50,7 +51,10 @@ class CsvImporter
                 'accepted_rows' => $existing->accepted_rows,
                 'rejected_rows' => $existing->rejected_rows,
                 'duplicate_rows' => $existing->duplicate_rows,
-                'errors' => [['row' => 0, 'errors' => ['This file was already imported as run #'.$existing->id.']]],
+                'errors' => [[
+                    'row' => 0,
+                    'errors' => ['This file was already imported as run #'.$existing->id],
+                ]],
                 'started_at' => now(),
                 'finished_at' => now(),
             ]);
@@ -216,7 +220,7 @@ class CsvImporter
 
     /**
      * @param  array<string, string>  $row
-     * @param  \Illuminate\Support\Collection<string, District>  $districts
+     * @param  Collection<string, District>  $districts
      */
     private function importRow(Operator $operator, array $row, int $rowNumber, string $fileHash, $districts, ?User $actor): string
     {

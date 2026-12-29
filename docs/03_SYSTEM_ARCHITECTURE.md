@@ -1,8 +1,8 @@
 # System Architecture - DPCRIS
 
-- **Version:** 0.1 planning baseline (29 December 2026)
+- **Version:** 1.0 implementation baseline (29 December 2026)
 - **Owner:** Lead Engineer
-- **Status:** Proposed; requires approval of decisions D1-D6 in `00_DISCOVERY_REPORT.md` and reconciliation with the ToR (TOR-PENDING-01, -02, -04).
+- **Status:** In force. The ToR is received and the five layers below match the built system. Requirement-level status is in `02_REQUIREMENTS_TRACEABILITY_MATRIX.md`.
 - **Related:** `02_REQUIREMENTS_TRACEABILITY_MATRIX.md`, `04_DATABASE_DESIGN.md`, `05_API_SPECIFICATION.md`, `06_SECURITY_PLAN.md`.
 
 ## 1. Architectural drivers
@@ -147,10 +147,16 @@ Client rules:
 - Tariffs are normally approved by MACRA; the schema supports `approval_ref` and `approved_at`. Unapproved tariffs can be flagged (`tariff_unapproved`).
 - Weight bands are configurable; default band examples are labelled as configuration, not statutory values.
 
-### 8.3 Revenue assurance
+### 8.3 Revenue assurance and fees
 - `revenue_records`: per parcel, tariff expected, tariff applied, amount collected/declared, balance, currency MWK, status (`balanced|underpaid|overpaid|unverified`).
-- Revenue assurance checks compare expected vs applied vs collected and flag exceptions (`revenue_exception`). Operator-level summaries feed the command centre.
-- Exact revenue-assurance rules are marked configurable pending ToR/MACRA confirmation.
+- `fee_assessments`: one row per operator and period with the fee basis, rate, base amount, assessed, paid and outstanding amounts, due date, payment status and reference.
+- `fee_assessment_events`: append-only ledger of assessment, payment and waiver entries with actor and note.
+- `revenue_declarations`: what the operator declares for the period (parcels and revenue MWK).
+- `reconciliation_exceptions`: typed findings (missing declaration, volume variance, revenue variance, omitted transaction, duplicate transaction, tariff exception, unpaid fee) with severity, fingerprint, review status and note.
+- `RevenueAssuranceService` is the only writer. `assessFee` and `recordPayment` are idempotent: a repeat run keeps paid amounts, and a repeated payment reference is recorded once. `reconcile` raises each finding once by fingerprint.
+- The fee rate lives in Setting `fees.assessment_rate` (default 2% of recorded charges, taken from the dataset). Changing the rate never re-prices a closed assessment.
+- QR labels: `ParcelLabelService` builds a public tracking link and a QR matrix through the built-in `QrCode` encoder (no external library). The printable label route renders it as inline SVG, and the agent API returns the matrix for the app.
+- Report export: `ReportExporter` builds CSV and PDF from the same figures as the report pages, and `PdfDocument` writes a plain A4 PDF without a Composer package.
 
 ### 8.4 Service standards engine
 - `service_standards` rows: scope (operator or platform default), route (nullable = all), service type, `commitment_hours`, `basis` (`registered_at|dispatched_at`), `at_risk_ratio` (0-1), `stale_after_hours`, `auto_trace_after_hours`, `escalate_after_hours`, `severe_ratio`, effective dates, active flag. Managed code-free in the operator/MACRA admin UI with policy checks.

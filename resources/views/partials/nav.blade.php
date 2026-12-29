@@ -14,6 +14,7 @@
             ['macra.tariffs.index', 'Tariffs', 'tariffs.view'],
             ['macra.standards.index', 'Standards', 'standards.view'],
             ['macra.complaints.index', 'Complaints', 'complaints.view'],
+            ['macra.revenue.index', 'Fees & revenue', 'fees.view'],
             ['macra.reports.index', 'Reports', 'reports.view'],
             ['macra.intelligence', 'Intelligence', 'reports.view'],
             ['macra.audit.index', 'Audit trail', 'audit.view'],

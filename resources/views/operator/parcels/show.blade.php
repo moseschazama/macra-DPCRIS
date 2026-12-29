@@ -25,6 +25,7 @@
             @if ($parcel->tariff_mismatch)
                 <span class="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">Tariff mismatch</span>
             @endif
+            <a href="{{ route('operator.parcels.label', $parcel) }}" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">QR label</a>
         </div>
     </div>
 

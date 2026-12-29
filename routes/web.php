@@ -13,6 +13,7 @@ use App\Http\Controllers\Macra\LicenceController as MacraLicenceController;
 use App\Http\Controllers\Macra\OperatorController as MacraOperatorController;
 use App\Http\Controllers\Macra\ParcelController as MacraParcelController;
 use App\Http\Controllers\Macra\ReportController as MacraReportController;
+use App\Http\Controllers\Macra\RevenueController as MacraRevenueController;
 use App\Http\Controllers\Macra\SettingController as MacraSettingController;
 use App\Http\Controllers\Macra\StandardController as MacraStandardController;
 use App\Http\Controllers\Macra\TariffController as MacraTariffController;
@@ -132,6 +133,7 @@ Route::prefix('operator')->name('operator.')->middleware(['auth', 'mfa', 'role:o
     Route::get('/parcels/create', [OperatorParcelController::class, 'create'])->middleware('permission:parcels.manage')->name('parcels.create');
     Route::post('/parcels', [OperatorParcelController::class, 'store'])->middleware('permission:parcels.manage')->name('parcels.store');
     Route::get('/parcels/{parcel}', [OperatorParcelController::class, 'show'])->middleware('permission:parcels.view')->name('parcels.show');
+    Route::get('/parcels/{parcel}/label', [OperatorParcelController::class, 'label'])->middleware('permission:parcels.view')->name('parcels.label');
     Route::post('/parcels/{parcel}/events', [OperatorParcelController::class, 'recordEvent'])->middleware('permission:parcels.manage')->name('parcels.events.store');
 
     Route::get('/alerts', [OperatorAlertController::class, 'index'])->middleware('permission:alerts.view')->name('alerts.index');
@@ -171,6 +173,7 @@ Route::prefix('operator')->name('operator.')->middleware(['auth', 'mfa', 'role:o
     Route::post('/users', [OperatorUserController::class, 'store'])->middleware('permission:users.manage')->name('users.store');
 
     Route::get('/reports', [OperatorReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
+    Route::get('/reports/export/{format}', [OperatorReportController::class, 'export'])->middleware('permission:reports.view')->whereIn('format', ['csv', 'pdf'])->name('reports.export');
     Route::get('/network', [OperatorNetworkController::class, 'index'])->middleware('permission:users.manage')->name('network.index');
     Route::post('/network/branches', [OperatorNetworkController::class, 'storeBranch'])->middleware('permission:users.manage')->name('network.branches.store');
     Route::post('/network/agents', [OperatorNetworkController::class, 'storeAgent'])->middleware('permission:users.manage')->name('network.agents.store');
@@ -229,5 +232,16 @@ Route::prefix('macra')->name('macra.')->middleware(['auth', 'mfa', 'role:macra_a
     Route::post('/settings', [MacraSettingController::class, 'update'])->middleware('permission:settings.manage')->name('settings.update');
 
     Route::get('/reports', [MacraReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
+    Route::get('/reports/export/{format}', [MacraReportController::class, 'export'])->middleware('permission:reports.view')->whereIn('format', ['csv', 'pdf'])->name('reports.export');
     Route::get('/intelligence', [MacraDashboardController::class, 'intelligence'])->middleware('permission:reports.view')->name('intelligence');
+
+    Route::get('/revenue', [MacraRevenueController::class, 'index'])->middleware('permission:fees.view')->name('revenue.index');
+    Route::post('/revenue/reconcile', [MacraRevenueController::class, 'reconcileAll'])->middleware('permission:fees.manage')->name('revenue.reconcile_all');
+    Route::post('/revenue/fees/{feeAssessment}/payment', [MacraRevenueController::class, 'payment'])->middleware('permission:fees.manage')->name('revenue.payment');
+    Route::post('/revenue/fees/{feeAssessment}/waive', [MacraRevenueController::class, 'waive'])->middleware('permission:fees.manage')->name('revenue.waive');
+    Route::post('/revenue/exceptions/{exception}/review', [MacraRevenueController::class, 'review'])->middleware('permission:fees.manage')->name('revenue.review');
+    Route::get('/revenue/{operator}', [MacraRevenueController::class, 'show'])->middleware('permission:fees.view')->name('revenue.show');
+    Route::post('/revenue/{operator}/assess', [MacraRevenueController::class, 'assess'])->middleware('permission:fees.manage')->name('revenue.assess');
+    Route::post('/revenue/{operator}/declaration', [MacraRevenueController::class, 'declaration'])->middleware('permission:fees.manage')->name('revenue.declaration');
+    Route::post('/revenue/{operator}/reconcile', [MacraRevenueController::class, 'reconcile'])->middleware('permission:fees.manage')->name('revenue.reconcile');
 });

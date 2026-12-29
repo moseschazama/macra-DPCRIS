@@ -83,6 +83,24 @@ class Operator extends Model
         return $this->hasMany(ApiClient::class);
     }
 
+    /** @return HasMany<FeeAssessment, $this> */
+    public function feeAssessments(): HasMany
+    {
+        return $this->hasMany(FeeAssessment::class);
+    }
+
+    /** @return HasMany<RevenueDeclaration, $this> */
+    public function revenueDeclarations(): HasMany
+    {
+        return $this->hasMany(RevenueDeclaration::class);
+    }
+
+    /** @return HasMany<ReconciliationException, $this> */
+    public function reconciliationExceptions(): HasMany
+    {
+        return $this->hasMany(ReconciliationException::class);
+    }
+
     /** @param Builder<Operator> $query */
     public function scopeActive(Builder $query): void
     {

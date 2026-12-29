@@ -8,6 +8,7 @@ use App\Models\Agent;
 use App\Models\AgentDevice;
 use App\Models\District;
 use App\Models\Parcel;
+use App\Services\ParcelLabelService;
 use App\Services\SyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,35 @@ class AgentController extends Controller
         return response()->json([
             'parcels' => $this->parcelsPayload($agent),
             'server_time' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function label(Request $request, string $trackingNo, ParcelLabelService $labels): JsonResponse
+    {
+        $agent = $this->agent($request);
+
+        $parcel = Parcel::query()
+            ->where('operator_id', $agent->operator_id)
+            ->where('tracking_no', strtoupper(trim($trackingNo)))
+            ->first();
+
+        abort_if($parcel === null, 404, 'This parcel is not on your operator account.');
+
+        $label = $labels->label($parcel);
+
+        return response()->json([
+            'label' => [
+                'tracking_no' => $label['tracking_no'],
+                'operator' => $label['operator'],
+                'route' => $label['route'],
+                'service_type' => $label['service_type'],
+                'weight_kg' => $label['weight_kg'],
+                'charge_mwk' => $label['charge_mwk'],
+                'registered_at' => $label['registered_at'],
+                'payload' => $label['payload'],
+                'matrix' => $label['matrix'],
+                'web_label_url' => route('operator.parcels.label', $parcel),
+            ],
         ]);
     }
 

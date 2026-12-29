@@ -24,7 +24,7 @@ DPCRIS connects postal and courier operators, field agents, senders and receiver
 |---|---|
 | Backend | PHP 8.4, Laravel 13, Laravel Sanctum, REST API under `/api/v1` |
 | Web interface | Blade templates, Tailwind CSS 4, vanilla JavaScript (bundled with Vite) |
-| Field & consumer clients | Installable PWA: service worker, IndexedDB queue, Web Crypto, camera QR scanning |
+| Field & consumer clients | Installable PWA, plus one Flutter mobile app (Android and iOS) with a role choice: customer or courier agent |
 | Local / demo database | SQLite (lightweight route, no Docker required) |
 | Production target | PostgreSQL 16 + PostGIS, Redis, queue workers, scheduler (PostgreSQL parity tested in CI) |
 | Intelligence | Deterministic rules-first risk engine with explainable outputs; English/Chichewa rule-based chatbot |
@@ -46,11 +46,31 @@ dpcris/
 │   └── factories/
 ├── docs/                       # Planning, architecture, API, security and test documentation
 │   └── source/                 # MACRA challenge advert and (pending) Terms of Reference
+├── flutter/dpcris/             # One mobile app: customer + courier agent experiences
 ├── resources/                  # Blade views, CSS, JavaScript (PWA assets)
 ├── routes/                     # web.php, api.php, console.php
 ├── tests/                      # Unit and feature tests
 └── .github/workflows/ci.yml    # Pint, SQLite tests, PostgreSQL + PostGIS tests
 ```
+
+## Mobile application (Android and iOS)
+
+`flutter/dpcris` is the single DPCRIS mobile app. A person chooses how to use it on the welcome screen:
+
+| Choice | What they can do | How the account is issued |
+|---|---|---|
+| Customer | Create an account, track parcels with one-time-code verification, follow a parcel timeline, see a parcel centre, file a complaint | Self-registration (`POST /api/v1/auth/register`, consumer role only) |
+| Courier agent | Sign in, register parcels offline, scan labels, record custody events, sync an outbox, see sync status | Issued by the courier operator in the business portal; the app cannot self-register an agent |
+
+The server still enforces roles. Choosing “agent” in the app gives no extra rights; it only opens the agent screens.
+
+```bash
+cd flutter/dpcris
+flutter pub get
+flutter run --dart-define=DPCRIS_API_URL=https://your-server/api/v1
+```
+
+Local emulator default: `http://10.0.2.2:8000/api/v1`. Cleartext HTTP is allowed only for `10.0.2.2`, `localhost` and `127.0.0.1`.
 
 ## Documentation
 

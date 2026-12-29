@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\Parcel;
 use App\Services\ParcelEventService;
+use App\Services\ParcelLabelService;
 use App\Services\ParcelRegistrationService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -75,6 +76,16 @@ class ParcelController extends Controller
         ));
 
         return view('operator.parcels.show', compact('parcel', 'eventTypes'));
+    }
+
+    public function label(Request $request, Parcel $parcel, ParcelLabelService $labels): View
+    {
+        $this->ensureOwned($request, $parcel);
+
+        $label = $labels->label($parcel);
+        $svg = $labels->svg($parcel);
+
+        return view('operator.parcels.label', compact('parcel', 'label', 'svg'));
     }
 
     public function create(Request $request): View

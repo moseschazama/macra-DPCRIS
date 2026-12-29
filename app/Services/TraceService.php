@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ComplianceAlert;
-use App\Models\Operator;
 use App\Models\Parcel;
 use App\Models\ParcelTrace;
 use App\Models\Setting;

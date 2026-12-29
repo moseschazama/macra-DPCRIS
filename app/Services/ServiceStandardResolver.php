@@ -40,7 +40,7 @@ class ServiceStandardResolver
             return null;
         }
 
-        return $candidates->sortByDesc(function (ServiceStandard $standard) use ($operatorId, $routeId, $serviceType) {
+        return $candidates->sortByDesc(function (ServiceStandard $standard) {
             $score = 0;
             $score += $standard->operator_id !== null ? 100 : 0;
             $score += $standard->route_id !== null ? 50 : 0;

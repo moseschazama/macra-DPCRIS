@@ -1,153 +1,173 @@
-# Requirements Traceability Matrix (RTM)
+# Requirements Traceability Matrix (ToR baseline)
 
-- **Status as at:** 29 December 2026 (planning baseline, pre-implementation)
-- **Sources:** `AD` = 2026 Build Digital Innovation Challenge advert (verified, 9 pages, see `docs/source/`); `TOR-PENDING` = detailed ToR (link inaccessible, not yet supplied); `PROP` = proposed engineering improvement, not a MACRA requirement; `ASSUME` = assumption requiring confirmation.
-- **Status legend:** `Not started` | `In progress` | `Implemented` | `Verified` | `Blocked (ToR)`.
-- **Rule:** a requirement is `Verified` only when its acceptance evidence exists and the named test has passed. No requirement is marked verified in this planning baseline.
+- **Status date:** 29 December 2026
+- **Sources:** `TRACK 1 WORKFLOW.pdf` (Terms of Reference, layer schedules P1-01 to X-10), `DPCRIS COMPREHENSIVE TERMS OF REFERENCE.pdf`, `DPCRIS DUMMY DATA.xlsx` (22 sheets), the build in this repository, and the automated tests.
+- **Status legend:** `Implemented` = code path exists and is reachable in the running system; `Partial` = some behaviour exists but a stated check would fail; `Missing` = no code path; `Draft` = document exists but is not final.
+- **Evidence rule:** a requirement is `Implemented` only when a route, service and test or demo path exist. Nothing here is marked as judged or accepted by MACRA.
+- **Test evidence:** `php artisan test` runs 16 tests (46 assertions). Named tests are in `tests/Feature/CorePlatformTest.php` and `tests/Feature/ApiAccountTest.php`.
 
-## 1. Module map (provisional - pending ToR enumeration)
+## 1. Experiences and entry points that exist today
 
-The advert requires **eight functional core modules across five layers** but does not list them. The map below is the proposed engineering decomposition; **TOR-PENDING-01** must confirm or replace it.
-
-| Module | Name | Layer(s) | Lead roles | Scope summary |
-|---|---|---|---|---|
-| M1 | Field Capture & Offline Sync | 1 | 05, 04 | Agent auth, parcel registration fields, QR/barcode, lifecycle capture, local queue, background sync, retries, duplicate prevention |
-| M2 | Parcel & Event Engine | 2 | 04, 02 | Operators, branches, routes, parcels, append-only events, tracking number, status projection, commitments, QR verification |
-| M3 | Identity, Tenancy & Access | 2, cross | 04, 06 | Users, roles, permissions, operator scoping, MFA, sessions, audit of logins and changes |
-| M4 | Licensing, Tariff & Revenue Assurance | 2, 3 | 04, 08, 10 | Licence snapshots, mock licensing sync, effective-dated tariffs, applied vs approved tariff checks, revenue balance records |
-| M5 | Service Standards & Risk Intelligence | 2, 5 | 09, 04, 08 | Code-free standards by route/service type, on-time/at-risk/delayed states, delay-risk scoring, anomaly rules, explainability, AI action log |
-| M6 | Integration Bridge | 3 | 10 | Versioned REST API, API client credentials, CSV upload/validation/mapping, integration run logs, idempotency |
-| M7 | Consumer Connect | 4 | 04, 05, 09 | Public tracking, SMS/WhatsApp/email notifications, consent management, identity-verified chatbot (EN/Chichewa), complaints + evidence, satisfaction feedback |
-| M8 | Regulatory Command Centre | 5 | 03, 04, 09, 10 | Sector KPIs, operator trends and scorecards, violation tracking, complaint investigation, evidence exports, alert inbox, escalation (email + officer mobile), human override |
-
-## 2. Mandatory requirements traced to the advert
-
-Columns: ID | Requirement (abbreviated from source) | Layer | Module | Verification | Acceptance evidence | Status.
-
-### 2.1 Platform data set
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-01 | Single, multi-tenant, fully connected national platform processing the Minimum Parcel Data Set: system-generated IDs, route details, weight bands, applied tariffs, sender/receiver contacts, licensing snapshots, revenue balances, notification tracking | All | M2, M4, M7, M8 | T-API-01, T-REP-01 | Parcel record and event export containing every data-set element; schema reference | Not started |
-| AD-02 | Eight functional core modules across five layers | All | M1-M8 (provisional) | Architecture review | Module map approved; reconciled with ToR | Blocked (ToR) |
-
-### 2.2 Layer 1 - The Capture
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-L1-01 | Secure Android application for operator agents to capture parcel fields, sender/receiver contacts and notification consent | 1 | M1 | T-LIFE-01, T-RBAC-01 | Agent login, registration screen, consent captured on parcel record; build notes | Not started |
-| AD-L1-02 | Embedded QR code and barcode generation and instant scanning utility | 1 | M1, M2 | T-LIFE-02 | Generated label (QR + Code128 tracking number); scan resolves parcel; screenshots/logs | Not started |
-| AD-L1-03 | Offline capability to record lifecycle events (registered, dispatched, in transit, arrived, collected) without internet | 1 | M1 | T-SYNC-01, T-SYNC-02 | Airplane-mode registration and status updates queued locally; storage inspection | Not started |
-| AD-L1-04 | Automatic background synchronisation with retry controls on reconnection, without data loss or duplication | 1 | M1, M2 | T-SYNC-03, T-SYNC-04, T-SYNC-05 | Sync receipts: accepted count = queued events; duplicate resubmission rejected; no lost events | Not started |
-
-### 2.3 Layer 2 - The Engine
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-L2-01 | Tenant isolation: each operator's data kept entirely separated and unsearchable by competitors, while MACRA has global oversight | 2 | M3 | T-TEN-01, T-TEN-02, T-TEN-03 | Unauthorised cross-operator reads return 404/403; MACRA cross-tenant view audited; test output | Not started |
-| AD-L2-02 | Compliance processing: automated evaluation of licence/fee snapshots, revenue assurance checking, and effective-dated tariff enforcement | 2 | M4 | T-LIC-01, T-TAR-01, T-TAR-02 | Licence snapshot recorded at registration; wrong/outdated tariff flagged; revenue balance computed; tests | Not started |
-| AD-L2-03 | Service Standards Engine: code-free configuration of delivery-time commitments by route and service type; items tracked as on-time, at-risk or delayed | 2 | M5 | T-STD-01, T-STD-02 | Admin UI configures commitment without code; parcel states transition on evaluation; tests | Not started |
-
-### 2.4 Layer 3 - The Bridge
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-L3-01 | Secure integration framework connecting existing operator platforms via versioned APIs | 3 | M6 | T-API-01, T-API-02 | `/api/v1` OpenAPI contract; authenticated batch creation; integration test report | Not started |
-| AD-L3-02 | Validated CSV file imports mapping varied source formats into the uniform DPCRIS schema | 3 | M6 | T-CSV-01, T-CSV-02 | Two differently formatted sample CSVs mapped; rejected rows reported with reasons; run log | Not started |
-| AD-L3-03 | Mock MACRA licensing connector fetching valid, expired or suspended operator credentials without creating duplicate records | 3 | M4, M6 | T-LIC-01, T-LIC-02 | Connector responses for all three statuses; re-sync creates no duplicate licences; labelled MOCK | Not started |
-
-### 2.5 Layer 4 - The Connect
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-L4-01 | Real-time automated notifications to sender and receiver via SMS, WhatsApp or email on arrival and collection | 4 | M7 | T-NOTIF-01, T-NOTIF-02 | Notification records created on arrival/collection; consent respected; simulated delivery log; driver interface | Not started |
-| AD-L4-02 | Identity-verified AI chatbot for tracking queries; English required, Chichewa desirable | 4 | M7, M5 | T-CHAT-01, T-CHAT-02, T-CHAT-03 | Chat refuses details before verification; answers only from backend tracking data; EN and NY intents tested; AI action logged | Not started |
-| AD-L4-03 | Consumer applications (Android and iOS) for tracking, managing consent preferences, lodging complaints with supporting evidence uploads and recording satisfaction scores | 4 | M7 | T-COMP-01, T-COMP-02, T-COMP-03 | Consumer flows for tracking, consent toggle, complaint + file upload, satisfaction score; platform delivery per decision D2 | Not started |
-
-### 2.6 Layer 5 - The Response
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-L5-01 | Command-centre web dashboard with real-time streaming UI: sector-wide KPIs, operator trends, violation tracking and consumer complaint evidence exports | 5 | M8 | T-REP-01, T-EXP-01 | Dashboard screens on real DB queries; live parcel event updates; CSV/JSON evidence export for a complaint | Not started |
-| AD-L5-02 | Explainable AI guardrails: auto-trace for minor delays using configurable thresholds; escalate serious violations to human officers via email and an independent custom mobile app; all actions logged, transparent, human-overridable | 5 | M5, M8 | T-ALERT-01, T-ALERT-02, T-ALERT-03, T-ALERT-04 | Alert with reasons and evidence; auto-trace created; escalation email logged; officer mobile inbox shows alert; officer overrides and decision is audited | Not started |
-
-### 2.7 Security and privacy by design
-
-| ID | Requirement | Layer | Module | Test | Acceptance evidence | Status |
-|---|---|---|---|---|---|---|
-| AD-SEC-01 | Mandatory System Security Plan with data-flow maps, threat models and verified cryptographic implementation details | Cross | All | Security review | `06_SECURITY_PLAN.md`/SSP final with DFD, STRIDE model, crypto configuration evidence | Not started |
-| AD-SEC-02 | Comply with Data Protection Act, 2024: data minimisation; explicit consent logging for notifications; identity checks before showing personal parcel records; automated retention and anonymisation workflows | Cross | M3, M7 | T-CONSENT-01, T-CHAT-01, T-RET-01 | Consent table entries with timestamps; masked tracking; retention command anonymises aged records; tests | Not started |
-| AD-SEC-03 | Role-based access control enforced on every endpoint | Cross | M3 | T-RBAC-01, T-RBAC-02, T-RBAC-03 | Route-by-route RBAC matrix test; unauthorised role receives 403 on every protected route | Not started |
-| AD-SEC-04 | Strict multi-factor authentication for MACRA officers | Cross | M3 | T-MFA-01 | MACRA login requires TOTP second factor; bypass attempts rejected; test output | Not started |
-| AD-SEC-05 | Cryptographic encryption in transit and at rest, including on-device field storage | Cross | M1, M3 | T-CRYPTO-01, T-CRYPTO-02 | TLS config (HSTS); encrypted casts/ciphertext in DB; encrypted local queue design and verification | Not started |
-| AD-SEC-06 | Rate limiting | Cross | M3, M6, M7 | T-SEC-05 | 429 responses after configured threshold on auth, track and API endpoints | Not started |
-| AD-SEC-07 | Immutable, tamper-proof audit log tracking logins, data changes and AI actions | Cross | M3, M5, M8 | T-AUDIT-01, T-AUDIT-02 | Hash-chained audit entries for login, parcel update and AI action; verification command detects tampering | Not started |
-
-### 2.8 Deliverables and submission
-
-| ID | Requirement | Verification | Acceptance evidence | Status |
-|---|---|---|---|---|
-| AD-DEL-01 | Working end-to-end system demonstrated across all five layers using mock operator datasets and simulated external services | T-E2E-01 | Recorded demo + seeded mock operator data clearly labelled | Not started |
-| AD-DEL-02 | Clean, modular, documented source code deployed to designated MACRA repository with deployment and running instructions | Code review, README run-through | Repository, README, deployment guide | Not started |
-| AD-DEL-03 | System Architecture Document, Uniform Data Schema definitions, interactive OpenAPI-compliant API documentation | Docs review | `03_SYSTEM_ARCHITECTURE.md`, `04_DATABASE_DESIGN.md`, OpenAPI 3.1 file + interactive docs route | Not started |
-| AD-DEL-04 | Final System Security Plan | Security review | SSP document with DFD, threat model, crypto details | Not started |
-| AD-DEL-05 | Operator materials: plain-language field-agent quick-start guides, in-app help prompts, technical operator integration onboarding kits | Materials review | `docs/guides/` set; in-app help content; onboarding kit | Not started |
-| AD-DEL-06 | Handover framework: RTM mapping functionalities to acceptance evidence; handover pack with configuration scripts, backup/restore routines and running-cost projections | Handover review | This RTM with evidence column completed; `docs/handover/` pack | Not started |
-| AD-SUB-01 | Proposal emailed to ict4development@macra.mw by 10 Jan 2027 10:00 with exact subject and mandatory inclusions (technical specs + architecture; security/privacy by design; API integration approach; tracking + AI notification engine methodology; member consents) | Submission check | Sent-email record; proposal PDF/DOCX; consent forms | Not started |
-| AD-SUB-02 | Team of at most 5 eligible members; at least one coder; no conflicts of interest | Eligibility check | Team register and declarations | Not started |
-| AD-SUB-03 | IP assignment terms acknowledged; running-cost schedule prepared | Legal review | Signed assignment; cost schedule | Not started |
-
-## 3. ToR-dependent items (blocked until ToR supplied)
-
-| ID | Item | Handling until resolved |
+| Experience | Entry points | State |
 |---|---|---|
-| TOR-PENDING-01 | Enumeration of the eight core modules | Provisional M1-M8 map in section 1 |
-| TOR-PENDING-02 | Detailed API specifications | Generic versioned REST design in `05_API_SPECIFICATION.md` |
-| TOR-PENDING-03 | Mock operator datasets and integration scenarios | Team constructs labelled mock datasets; importer is format-agnostic |
-| TOR-PENDING-04 | Prescribed technology/deployment constraints | Laravel/PHP/PostgreSQL direction used; deployment kept container-ready |
-| TOR-PENDING-05 | Acceptance criteria and proposal format | Evidence column left provisional |
-| TOR-PENDING-06 | Whether prototype is due with proposal | Prototype target 9 Jan regardless |
-| TOR-PENDING-07 | Officer mobile app platform requirements | PWA officer inbox possible; native app only if toolchain |
-| TOR-PENDING-08 | Prescribed schema field names/codes | Mapping layer isolates external names from internal schema |
-| TOR-PENDING-09 | Statutory fees, licence categories, tariffs, service standards | All values seeded as clearly labelled CONFIGURABLE defaults |
+| Public and customer web | `/`, `/track`, `/chat`, `/complaints`, `/complaints/{ref}`, `/send`, `/service-points`, `/register`, `/account/*` | Implemented |
+| Merchant portal | `/merchants/register`, `/merchant`, `/merchant/shipments/create`, `/merchant/payments` | Implemented (basic) |
+| Field capture – installable PWA | `/agent` with service worker `public/sw.js`, encrypted local vault, outbox and sync | Implemented |
+| Field capture – mobile app | `flutter/dpcris` (Android and iOS targets), customer and agent roles, offline outbox | Implemented, agent search and QR gaps |
+| Operator portal | `/operator/*`: dashboard, parcels, events, alerts, traces, complaints, imports, tariffs, standards, licence, devices, API clients, users, reports, network | Implemented; no booking queue, dispatch/manifests or route management |
+| MACRA command centre | `/macra/*`: dashboard, operators, licences, parcels, alerts, traces, tariffs, standards, complaints, audit, users, settings, reports, intelligence | Implemented; no exports, corrective actions or officer mobile |
+| API | `/api/v1/*`: auth, agent, customer, public, connector | Implemented; OpenAPI file still pending |
 
-## 4. Proposed engineering improvements (not MACRA requirements)
+Tenancy, roles (`consumer`, `agent`, `operator_admin`, `branch_manager`, `macra_officer`, `macra_admin`, `merchant`), MFA for staff roles, and per-endpoint permission middleware are active. `CorePlatformTest::test_operator_cannot_access_macra_command_centre` and `test_macra_command_centre_allows_confirmed_mfa_officer` cover this boundary.
 
-| ID | Proposal | Module | Value | Priority |
-|---|---|---|---|---|
-| PROP-01 | Hash-chained audit log with `audit:verify` command | M3 | Tamper evidence | P0 |
-| PROP-02 | Client event UUID + `Idempotency-Key` on all writes | M1, M6 | No duplicates, safe retries | P0 |
-| PROP-03 | Rules-first explainable risk engine with versioned rule set and configurable thresholds | M5 | Auditable, testable, deterministic | P0 |
-| PROP-04 | Privacy-preserving public tracking (masked PII, rate-limited) | M7 | Data minimisation | P0 |
-| PROP-05 | Notification outbox with retries and delivery status | M7 | Reliability | P1 |
-| PROP-06 | Malawian district coverage and bottleneck map (PostGIS) | M8 | Geographical regulatory insight | P1 |
-| PROP-07 | Operator performance scorecard derived only from recorded data | M8 | Transparent oversight | P0 |
-| PROP-08 | Bilingual chatbot intents (English + Chichewa) with identity verification | M7 | Inclusion | P1 |
-| PROP-09 | Offline local queue encrypted on device | M1 | Device-loss protection | P1 |
+## 2. Layer 1 – The Capture (P1)
 
-## 5. Innovation requirements (optional, from brief section 9)
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| P1-01 | Secure agent login tied to one operator; app locks after inactivity | Partial | `POST /api/v1/auth/login` issues an `agent` token; device UUID is registered. The PWA has a passphrase vault; there is no idle auto-lock timeout in the PWA or the Flutter app. |
+| P1-02 | Parcel registration with the minimum parcel data set | Partial | `ParcelRegistrationService`, `SyncService` validation, PWA form and Flutter `register_parcel_sheet.dart`. Missing: WhatsApp numbers, dimensions, collection point, dimensions band. |
+| P1-03 | Sender and receiver phone, email, WhatsApp and separate consent | Partial | Phone and email captured; consents for `sms`, `email`, `whatsapp` are recorded by `NotificationDispatcher::recordConsent`. WhatsApp numbers have no column, so they cannot be stored. |
+| P1-04 | Origin and destination district from a fixed list | Implemented | `districts` in `AgentController::bootstrap`; both apps require both values. |
+| P1-05 | Tariff display and charge record | Partial | The agent enters the charge, and the server flags a mismatch with the approved tariff (`TariffResolver`, `ComplianceMonitor`). Tariffs are not returned in agent bootstrap and are not shown in the apps, so the agent cannot see the approved price offline. |
+| P1-06 | Parcel ID plus QR/barcode, printable as label or receipt | Implemented | `ParcelLabelService` builds a public tracking link and a QR matrix with the built-in `QrCode` encoder (byte mode, level M). `/operator/parcels/{parcel}/label` prints a 100 mm × 150 mm label; `GET /api/v1/agent/parcels/{trackingNo}/label` returns the same code to the app. Tested. |
+| P1-07 | Scan to open a parcel | Implemented | PWA camera scan; Flutter `scan_screen.dart` (mobile_scanner); unknown codes open the event form. |
+| P1-08 | Status events with time, agent, district; collector name on collection | Partial | `ParcelEventService` records time, actor, agent, branch, district. `collector_name` is not captured or stored. |
+| P1-09 | Offline-first for capture, scan and events | Implemented | PWA encrypted outbox (`public/sw.js`, agent page); Flutter outbox in `AppSession` (`shared_preferences`). |
+| P1-10 | Automatic sync on reconnect with retry | Partial | Server is idempotent (`test_agent_sync_is_idempotent_for_duplicate_client_uuid_and_batch`). The Flutter app syncs automatically when connectivity returns; the PWA still needs a button press. |
+| P1-11 | Visible sync status | Implemented | Flutter connection card, outbox list, last sync time; PWA queued/last-sync counters. |
+| P1-12 | Input checks with clear messages | Implemented | Server validation in `SyncService` and `ParcelRegistrationService`; client-side checks in both apps; rejected items keep the server reason in the outbox. |
+| P1-13 | Device data protection; lost device can be disabled | Partial | PWA vault uses AES-GCM with a passphrase. Flutter stores the outbox as plain JSON in `shared_preferences`. Device revocation exists in the operator portal (`/operator/devices`). |
+| P1-14 | Agent can view and search own recent parcels | Partial | `GET /agent/parcels` returns the last 40 with events; operator web list has search by tracking number. Flutter agent list has no search by receiver name. |
+| P1-15 | In-app help for registration, collection and failed sync | Partial | PWA shows inline hints; Flutter has no help screens. |
+| P1-16 | Failed delivery, return, cancellation with reasons; proof of delivery; order and correction history | Partial | Event types include `exception`, `returned`, `cancelled` with notes; history is append-only. No evidence capture (photo, signature, OTP) for proof of delivery or collection. |
 
-| ID | Innovation | Tier | Module | Status |
-|---|---|---|---|---|
-| INN-A | Intelligent parcel delay-risk engine using actual events and configurable thresholds | Core differentiator | M5 | Not started |
-| INN-B | Malawi courier intelligence map (district coverage, route performance, bottlenecks) | Optional | M8 | Not started |
-| INN-C | Digital parcel evidence trail (custody, events, evidence, hash chain, complaint linkage) | Core differentiator | M2, M8 | Not started |
-| INN-D | Bilingual customer assistant (English/Chichewa) with identity verification | Required English; Chichewa desirable | M7 | Not started |
-| INN-E | Operator performance scorecard | Core | M8 | Not started |
-| INN-F | Explainable regulatory alerting with human escalation and override | Core | M5, M8 | Not started |
+## 3. Layer 2 – The Engine (P2)
 
-## 6. Traceability summary (planning baseline)
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| P2-01 | Ingestion API; repeated submissions ignored | Implemented | `POST /api/v1/agent/sync` and `/api/v1/connector/parcels`; duplicate `client_parcel_uuid` and `client_event_id` return `duplicate`. Tested. |
+| P2-02 | Central store for parcels, events, operators, agents, users, consent, alerts, standards, tariffs, corrective actions, audit | Partial | 11 migrations and 43 models, including `fee_assessments`, `revenue_declarations` and `reconciliation_exceptions`. No corrective-action table. |
+| P2-03 | Multi-tenant separation; MACRA sees all | Implemented | Operator scoping in every controller; cross-tenant denial test; MACRA cross-tenant pages. |
+| P2-04 | Roles and per-endpoint access control | Implemented | `role` and `permission` middleware; role/permission seeders; tests for operator vs MACRA. |
+| P2-05 | Approved tariff table; flag different charges | Implemented | `TariffResolver`, `tariff_mismatch`, MACRA and operator tariff screens. |
+| P2-06 | Configurable service standards per service and route | Implemented | `ServiceStandardResolver`, `/macra/standards` create screen, promise stored per parcel. |
+| P2-07 | On time / at risk / delayed tracking with delay duration | Implemented | `ServiceStandardEvaluator`, `service_state`, delay hours in the MACRA parcel views. |
+| P2-08 | Explainable parcel and operator risk score | Implemented | `RiskEngine`, `RiskAssessment`, contributing indicators and rule versions. |
+| P2-09 | Event engine to Layer 4 and Layer 5, retry, no duplicates | Implemented | `ParcelEventService` → `NotificationDispatcher`, `ComplianceMonitor`; notifications track attempts and status. |
+| P2-10 | Configuration without code | Implemented | `Setting` model and `/macra/settings`; thresholds read from configuration. |
+| P2-11 | Tamper-evident audit log | Implemented | `AuditLog` hash chain, `IntegrityVerifier`, `/macra/audit` plus a verification action. |
+| P2-12 | Security controls: encryption, secrets, rate limits, validation | Implemented | Encrypted PII columns (`PiiHasher`), CSRF, Sanctum, login and public-API rate limits, validation on every write. |
+| P2-13 | Consent and retention | Implemented | `Consent`, `RetentionService::anonymise`, consent revocation. |
+| P2-14 | Documented, versioned API with examples | Partial | Route list and rendered API page at `/api-docs`; no OpenAPI 3 file and no full endpoint examples. |
+| P2-15 | Shared deployment with several operator feeds | Implemented | API clients per operator, imports per operator; two dataset formats in the workbook. |
+| P2-16 | Load handling, 10,000 parcel records in one run | Missing | No load test or measured result. |
+| P2-17 | Licence snapshots, renewal status, unverified on failed lookup | Implemented | `LicensingService`, mock connector, `OperatorLicence`, `ParcelLicenceSnapshot`, sync actions. |
+| P2-18 | Fee management: assessments, due dates, balances, reconciliation | Implemented | `RevenueAssuranceService::assessFee` (2% of recorded charges, rate in Setting `fees.assessment_rate`), due date, paid and outstanding balance, `fee_assessment_events` ledger, `/macra/revenue` fee register. Tested. |
+| P2-19 | Revenue assurance reconciliation by operator and period | Implemented | `RevenueAssuranceService::reconcile` compares recorded parcels and charges with the declaration and flags missing declaration, volume variance, revenue variance, omitted transaction, duplicate transaction, tariff exception and unpaid fee. Exceptions are deduplicated by fingerprint and reviewed by an officer. Tested. |
+| P2-20 | Effective-dated tariff versions with exceptions | Implemented | `Tariff` effective dates and version column; mismatch checks use the effective version. |
+| P2-21 | Configurable compliance risk across licensing, service, reporting, revenue, complaints | Partial | Risk uses delay, tariff, scan and complaint indicators; reporting and revenue inputs are absent. |
+| P2-22 | Shared case services: traces and complaints, deadlines, escalation, metrics | Implemented | `TraceService`, `ComplaintService`, `ComplaintEvent`, `/operator/traces`, `/macra/complaints`. |
 
-| Layer | Mandatory advert requirements | Verified |
-|---|---:|---:|
-| Platform data set | 2 | 0 |
-| Layer 1 - Capture | 4 | 0 |
-| Layer 2 - Engine | 3 | 0 |
-| Layer 3 - Bridge | 3 | 0 |
-| Layer 4 - Connect | 3 | 0 |
-| Layer 5 - Response | 2 | 0 |
-| Security and privacy | 7 | 0 |
-| Deliverables/submission | 6 | 0 |
-| **Total** | **30** | **0** |
+## 4. Layer 3 – The Bridge (P3)
 
-Totals exclude ToR-dependent items and proposals. The matrix is updated at the end of every sprint with test references and evidence paths.
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| P3-01 | Connector framework with API and CSV routes | Implemented | `/api/v1/connector/parcels`, `/connector/parcels/csv`, `/operator/imports`. |
+| P3-02 | At least two operator formats mapped to one record | Partial | `CsvImporter` maps headers through the `dpcris.import.profiles` config; only one `default` profile ships, so a second named profile must be added and tested. |
+| P3-03 | Validation with rejection list and reasons | Implemented | `ImportRun` errors per row, rejected-row list in `/operator/imports/{run}`. |
+| P3-04 | Per-operator API keys, revocation, rate limits | Implemented | Keys and secrets hashed, revocation in `/operator/api-clients`, per-client scope and per-minute rate limit in `AuthenticateApiClient`. |
+| P3-06 | Two existing operator integrations | Partial | Connector API and CSV import both work; the second named dataset format is not configured. |
+| P3-07 | Operator data separation for integration credentials | Implemented | API client middleware binds a client to its operator. |
+| P3-09 | Onboarding workflow with credentials, test, approval | Partial | API client creation and revocation screens exist; no checklist and no approval state. |
+| P3-10 | Integration monitor with last success and failures | Partial | Import runs show status; licence sync shows last successful sync. There is no single monitor page for all feeds. |
+| P3-11 | One integration standard | Implemented | `ParcelRegistrationService` is the only write path for all sources. |
+| P3-12 | Integration kit: API docs, samples, operator setup guide | Partial | `/api-docs` page and dataset workbook; no operator setup guide yet. |
+| P3-13 | MACRA licensing interface, replay-safe, stale-data status | Implemented | `Integrations` licensing mock (`config/dpcris.php` `mock_licensing`), sync action, last-sync timestamp, unverified status. |
+| P3-14 | Financial integration: revenue declarations and payment references | Partial | Operators and officers record `revenue_declarations`; payments carry a reference and a repeated reference is recorded once. No file import path yet. |
+
+## 5. Layer 4 – The Connect (P4)
+
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| P4-01 | Arrival alert to sender and receiver | Implemented | `NotificationDispatcher::notifyParcelEvent` on `arrived`; notification rows and simulated gateways. |
+| P4-02 | Collection alert to both parties | Implemented | Same path on `collected`. |
+| P4-03 | Channel chosen per person | Implemented | `sms`, `email`, `whatsapp` routes through `SmsGateway`, `WhatsAppGateway`, email mailer. |
+| P4-04 | Delivery log, retry, no duplicates | Implemented | `Notification` attempts/status; `NotificationGateway` retries queued or failed rows. |
+| P4-05 | Consent respected; instant opt-out | Implemented | `hasConsent` checked before every send; `revokeConsent`. |
+| P4-06 | Identity check before parcel details | Implemented | `VerificationService` one-time code; `test_verified_recipient_can_confirm_delivery`. |
+| P4-07 | Chatbot answers status, stage, expected delivery, history | Implemented | `ChatbotService::respond` from stored parcel data. |
+| P4-08 | Chatbot safety: own parcels only, refuses others, says when it does not know | Implemented | Verification gate in `PublicPortalController::chatRespond`; limited intents; human hand-off text. |
+| P4-09 | Android and iOS apps with parcels, timeline, alerts, chatbot, consent | Partial | Flutter app has sign-in, parcels, timeline, verification and complaints. No in-app notification inbox, no chatbot screen, no consent screen. iOS target scaffolded but not built. |
+| P4-10 | Usable on weak connections with last known status | Partial | Agent outbox works offline. Customer screens require the network; no cached last status. |
+| P4-11 | Consent management in the app | Partial | Consent can be revoked on the web; the app has no consent screen. |
+| P4-12 | Minimum data and partly hidden contact details | Implemented | Masked public tracking; the receiver view hides the sender's contact. |
+| P4-13 | Complaints with evidence, reference, progress, resolution, reopening | Implemented | `ComplaintService`, public and app forms, evidence download for operator and MACRA, status transitions. |
+| P4-14 | Delivery and complaint-resolution satisfaction with duplicate control | Partial | Complaint satisfaction is stored and surveyed; delivery satisfaction is not captured separately. |
+
+## 6. Layer 5 – The Response (P5)
+
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| P5-01 | Detect delays, tariff mismatch, missing scans, uncollected parcels, repeat failures | Implemented | `ComplianceMonitor::evaluate`, `service_state`, alert types. |
+| P5-02 | Configurable minor/serious delay and escalation time | Implemented | `Setting` rows and `/macra/settings`; thresholds read at run time. |
+| P5-03 | Automatic trace for minor delays, logged | Implemented | `TraceService::openAutoTrace`, `AiAction` log. |
+| P5-04 | Serious delay raises a human alert | Implemented | `AlertService` creates alerts that need officer action. |
+| P5-05 | Officer alerts by email and in a custom mobile app | Partial | Email via the notification gateway. The mobile app has no MACRA role or alert inbox. |
+| P5-06 | Acknowledge, assign, escalate; shared state across channels | Partial | Acknowledge and escalation exist (`/macra/alerts/{alert}/acknowledge`, overdue escalation). No assignment to a colleague and no second channel. |
+| P5-07 | Command-centre display with live alerts | Partial | Server-rendered dashboard and alert queue; no polling or push, so a refresh is needed. |
+| P5-08 | Officer mobile access with MFA | Missing | No MACRA role in the mobile app. |
+| P5-09 | KPI dashboard by operator, service and district | Implemented | `ReportingService::macraOverview`, dashboard and intelligence pages. |
+| P5-10 | Performance against standards, national view | Implemented | Standards and evaluations on the MACRA dashboard. |
+| P5-11 | Comparison over time and district | Implemented | `/macra/intelligence` district table with origin, destination, active, delayed and at-risk counts. |
+| P5-12 | Corrective action tracking with before/after result | Missing | No corrective action model, screen or comparison. |
+| P5-13 | Full parcel evidence and export for enforcement | Partial | MACRA parcel page shows events, evaluations, alerts and notifications; no export file. |
+| P5-14 | Report export as PDF or CSV | Implemented | `ReportExporter` with a built-in `PdfDocument` writer. `/macra/reports/export/{csv|pdf}` and `/operator/reports/export/{csv|pdf}`, with a period selector and download buttons on both pages. CSV quotes risky cells. Tested. |
+| P5-15 | AI audit and officer override | Partial | `AiAction` records rule, input and outcome; no officer override or stop action. |
+| P5-16 | Integrated analytics for all eight functional areas | Partial | Tracking, licences, risk, complaints and standards are covered; fees, revenue and satisfaction are not. |
+| P5-17 | Shared notification delivery and escalation | Implemented | `NotificationDispatcher` with channels, retries, duplicate suppression and consent. |
+| P5-18 | Regulatory case review for revenue, licensing and compliance exceptions | Partial | Licensing and complaint cases exist; revenue exception cases do not. |
+
+## 7. Cross-layer rules (X)
+
+| ID | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| X-01 | System Security Plan, draft then final | Draft | `docs/06_SECURITY_PLAN.md`. Must be re-checked against the ToR topic list before submission. |
+| X-02 | Secure sign-in everywhere, no default passwords, no keys in code | Implemented | Password rules, TOTP MFA for staff, secrets in `.env`, hashed API secrets. |
+| X-03 | Encryption in transit and at rest | Implemented | HTTPS in deployment, encrypted PII columns, hashed lookup columns, PWA AES-GCM vault. |
+| X-04 | Audit trail | Implemented | Hash-chained `AuditLog` with verification screen. |
+| X-05 | One common parcel record across layers | Implemented | Single `Parcel` model and one registration service for app, API and CSV. |
+| X-06 | Source code with install and run instructions | Implemented | `README.md`, `scripts/setup-local.ps1`, `scripts/start-local.ps1`. |
+| X-07 | Architecture, schema, API docs, integration kit, operator guides | Partial | `docs/03`, `docs/04`, this matrix, `/api-docs`. Missing: OpenAPI file, integration kit pack, operator guides. |
+| X-08 | Operator quick-start, step-by-step guide, in-app help | Partial | `/help` page and inline PWA hints; no operator guide pack. |
+| X-09 | Demo data: two operator formats, licensing snapshots, revenue, events, complaints, satisfaction | Partial | `DemoDataSeeder` seeds parcels, events, complaints, satisfaction and the mock licence registry. Revenue declarations are absent; only one CSV profile is configured. |
+| X-10 | Recovery and handover: configuration, dependencies, backup/restore, load profile | Partial | Setup scripts and Docker files exist; no tested backup/restore procedure or measured load profile. |
+
+## 8. Grand Final scenario readiness
+
+| Step | Scenario action | Ready? |
+|---|---|---|
+| 1 | Agent registers a parcel offline with an identifier and label | Partial – QR/label generation missing |
+| 2 | Reconnect, sync once, record appears for MACRA | Ready (`agent/sync`, dashboard) |
+| 3 | Two operator formats map to one schema | Partial – one profile configured |
+| 4 | Arrival alert to sender and receiver | Ready |
+| 5 | Verified receiver asks the chatbot; refuses another person's parcel | Ready on web; app chatbot missing |
+| 6 | Minor delay starts an automatic trace | Ready |
+| 7 | Serious delay alerts an officer; acknowledge and assign | Partial – assignment and mobile alert missing |
+| 8 | Corrective action with before/after performance | Missing |
+| 9 | Export parcel evidence | Partial – QR label prints; evidence pack export missing |
+| 10 | Tenant isolation and audit walkthrough | Ready |
+| 11 | Sync licence, renewal and fee records; show failure warning | Partial – fee reminder events missing |
+| 12 | Reconcile revenue, declared revenue and fees | Ready (`/macra/revenue`, exception review) |
+| 13 | Complaint, operator response, escalation, resolution, feedback | Ready |
+| 14 | Renewal, fee and complaint notices plus an integrated report export | Partial – fee notices missing; CSV and PDF report export ready |
+
+## 9. Priority gap list
+
+Closed since the last review: revenue, fees and reconciliation (P2-18, P2-19), report exports (P5-14) and the parcel QR label (P1-06).
+
+1. **Corrective actions and fee notices** (P2-18, P3-14): corrective action record with a before/after performance view, and fee reminder events.
+2. **Officer mobile alerts** (P5-05, P5-08): add a MACRA role to the app with an alert inbox and acknowledge action.
+3. **App completeness** (P4-09 to P4-11): consent screen, chatbot, notification inbox, cached last status, encrypted local storage.
+4. **Integration profile B and monitoring** (P3-02, P3-06, P3-10): add the second dataset format and one monitor page.
+5. **OpenAPI file, operator guides, SSP review** (P2-14, P3-12, X-01, X-07, X-08).
+6. **Load profile and backup/restore** (P2-16, X-10).
