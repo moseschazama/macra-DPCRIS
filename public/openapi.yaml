@@ -1,0 +1,364 @@
+openapi: 3.0.3
+info:
+  title: DPCRIS API
+  version: 1.0.0
+  description: |
+    Digital Postal and Courier Regulatory Information System (DPCRIS) — Malawi Communications Regulatory Authority.
+
+    Demo environment: operators, licences, deliveries and messages are mock data.
+
+    Three integration surfaces share this versioned API:
+
+    * **Operator connector** (`/api/v1/connector/*`) — authenticated with `X-API-Key` and `X-API-Secret` headers issued by the operator's API client administration page. Each client is scoped (`parcels.read`, `parcels.write`, `licence.read`) and rate-limited per client.
+    * **Field agent** (`/api/v1/agent/*`) — authenticated with a Sanctum bearer token created by signing in through `/api/v1/auth/login` or opening the agent PWA from the staff portal. Supports idempotent offline batch sync.
+    * **Public services** (`/api/v1/public/*`) — rate-limited by IP, no key required. Personal data is masked until a verification token is presented.
+
+    Idempotency: parcel creation accepts `client_parcel_uuid` in the body or an `Idempotency-Key` header, and offline event sync accepts `client_event_id`.
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Agent
+  - name: Connector
+  - name: Public
+security: []
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in and obtain a bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: agent@mkc.mock }
+                password: { type: string, format: password, example: "Dpcris#2026" }
+                device_name: { type: string, example: "Field phone" }
+                device_uuid: { type: string, example: "4b1d2c8e-6a4f-4f4e-9d2a-4c1b2a7e9f01" }
+                platform: { type: string, example: "android" }
+                totp_code: { type: string, description: Required for MACRA accounts, example: "123456" }
+      responses:
+        '200':
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  token_type: { type: string, example: Bearer }
+                  abilities: { type: array, items: { type: string } }
+                  user: { type: object }
+                  agent: { type: object, nullable: true }
+        '401': { description: MFA required for MACRA accounts }
+        '403': { description: Account inactive, device revoked or MFA setup required }
+        '422': { description: Validation error }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user, token abilities and linked agent profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Current identity }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current token
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Token revoked }
+  /agent/bootstrap:
+    get:
+      tags: [Agent]
+      summary: Agent profile, districts, event types and recent parcels
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Bootstrap payload used by the offline PWA }
+        '403': { description: Agent token or profile required }
+  /agent/parcels:
+    get:
+      tags: [Agent]
+      summary: Parcels registered by the agent (latest 40)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Parcel list }
+  /agent/sync:
+    post:
+      tags: [Agent]
+      summary: Idempotent batch sync of offline parcels and events
+      description: |
+        Queued captures are encrypted on the device and submitted in batches. Each parcel is de-duplicated by `client_parcel_uuid`; each event by `client_event_id` within the operator. Accepted and duplicate items should be removed from the device outbox; rejected items include per-item error messages.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batch_id: { type: string, format: uuid }
+                device_uuid: { type: string }
+                parcels:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [client_parcel_uuid, sender_name, sender_phone, receiver_name, receiver_phone, origin_district_id, destination_district_id, service_type, weight_kg]
+                    properties:
+                      client_parcel_uuid: { type: string, format: uuid }
+                      sender_name: { type: string }
+                      sender_phone: { type: string }
+                      sender_email: { type: string, format: email, nullable: true }
+                      receiver_name: { type: string }
+                      receiver_phone: { type: string }
+                      receiver_email: { type: string, format: email, nullable: true }
+                      origin_district_id: { type: integer }
+                      destination_district_id: { type: integer }
+                      service_type: { type: string, enum: [standard, express, freight, cross_border] }
+                      weight_kg: { type: number, minimum: 0.001 }
+                      applied_tariff_mwk: { type: number, nullable: true }
+                      declared_value_mwk: { type: number, nullable: true }
+                      registered_at: { type: string, format: date-time, nullable: true }
+                      consents:
+                        type: object
+                        additionalProperties: { type: boolean }
+                        example: { "receiver.sms": true, "receiver.whatsapp": false }
+                events:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [client_event_id, type, occurred_at]
+                    properties:
+                      client_event_id: { type: string, format: uuid }
+                      tracking_no: { type: string }
+                      client_parcel_uuid: { type: string, format: uuid }
+                      type: { type: string, enum: [dispatched, in_transit, arrived, collected, exception, cancelled, returned] }
+                      occurred_at: { type: string, format: date-time }
+                      district_id: { type: integer, nullable: true }
+                      notes: { type: string, nullable: true, maxLength: 500 }
+                      latitude: { type: number, nullable: true }
+                      longitude: { type: number, nullable: true }
+      responses:
+        '200':
+          description: Per-item results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id: { type: string, format: uuid }
+                  received_at: { type: string, format: date-time }
+                  summary:
+                    type: object
+                    properties:
+                      events_received: { type: integer }
+                      accepted: { type: integer }
+                      duplicates: { type: integer }
+                      rejected: { type: integer }
+                  parcels:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        status: { type: string, enum: [accepted, duplicate, rejected] }
+                        tracking_no: { type: string }
+                        errors: { type: array, items: { type: string } }
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        index: { type: integer }
+                        status: { type: string, enum: [accepted, duplicate, rejected] }
+                        event_id: { type: integer }
+                        sequence: { type: integer }
+                        errors: { type: array, items: { type: string } }
+        '422': { description: Batch too large or malformed }
+  /connector/parcels:
+    post:
+      tags: [Connector]
+      summary: Register a parcel from the operator's system
+      description: Idempotent on `client_parcel_uuid` (or the `Idempotency-Key` header). Returns 201 when created and 200 with the existing record when the same parcel is submitted again.
+      security: [{ apiKey: [], apiSecret: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sender_name, sender_phone, receiver_name, receiver_phone, origin_district_id, destination_district_id, service_type, weight_kg]
+              properties:
+                client_parcel_uuid: { type: string, format: uuid }
+                sender_name: { type: string }
+                sender_phone: { type: string }
+                sender_email: { type: string, nullable: true }
+                receiver_name: { type: string }
+                receiver_phone: { type: string }
+                receiver_email: { type: string, nullable: true }
+                origin_district_id: { type: integer }
+                destination_district_id: { type: integer }
+                service_type: { type: string, enum: [standard, express, freight, cross_border] }
+                weight_kg: { type: number }
+                applied_tariff_mwk: { type: number, nullable: true }
+                declared_value_mwk: { type: number, nullable: true }
+                registered_at: { type: string, format: date-time }
+                consents:
+                  type: object
+                  additionalProperties: { type: boolean }
+      responses:
+        '200': { description: Duplicate submission — existing parcel returned }
+        '201': { description: Parcel registered }
+        '403': { description: Missing/invalid API client or scope, or licence does not cover the service }
+        '422': { description: Validation error or rejected business rule }
+  /connector/parcels/csv:
+    post:
+      tags: [Connector]
+      summary: Bulk import parcels from CSV
+      security: [{ apiKey: [], apiSecret: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+          text/csv:
+            schema: { type: string }
+      responses:
+        '200': { description: Import run summary with per-row errors }
+        '403': { description: Missing scope }
+  /connector/parcels/{trackingNo}:
+    get:
+      tags: [Connector]
+      summary: Fetch one of the operator's parcels with events
+      security: [{ apiKey: [], apiSecret: [] }]
+      parameters:
+        - { name: trackingNo, in: path, required: true, schema: { type: string }, example: DP-2026-000001 }
+      responses:
+        '200': { description: Parcel and ordered events }
+        '404': { description: Not found for this operator }
+  /connector/licence:
+    get:
+      tags: [Connector]
+      summary: Current licence status for the calling operator
+      security: [{ apiKey: [], apiSecret: [] }]
+      responses:
+        '200': { description: Licence record and derived status }
+  /public/districts:
+    get:
+      tags: [Public]
+      summary: List the 28 districts
+      responses:
+        '200': { description: Districts with region }
+  /public/parcels/{trackingNo}:
+    get:
+      tags: [Public]
+      summary: Track a parcel (masked unless verification token supplied)
+      parameters:
+        - { name: trackingNo, in: path, required: true, schema: { type: string } }
+        - { name: X-Verification-Token, in: header, required: false, schema: { type: string } }
+      responses:
+        '200': { description: Parcel summary, timeline and masked contacts }
+        '404': { description: Unknown tracking number }
+  /public/parcels/{trackingNo}/verification:
+    post:
+      tags: [Public]
+      summary: Start OTP verification to reveal personal details
+      parameters:
+        - { name: trackingNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_type: { type: string, enum: [sender, receiver], default: receiver }
+      responses:
+        '200': { description: Session public id, masked destination and (demo) simulated code }
+        '429': { description: Too many requests }
+  /public/verification/{sessionPublicId}:
+    post:
+      tags: [Public]
+      summary: Submit the OTP code and receive a verification token
+      parameters:
+        - { name: sessionPublicId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200': { description: Verification token valid for 30 minutes }
+        '422': { description: Incorrect or expired code }
+  /public/parcels/{trackingNo}/chat:
+    post:
+      tags: [Public]
+      summary: Ask the rule-based assistant about a parcel
+      parameters:
+        - { name: trackingNo, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Grounded reply, reasoning note and escalation flag }
+  /public/complaints:
+    post:
+      tags: [Public]
+      summary: Lodge a complaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, category, description]
+              properties:
+                tracking_no: { type: string }
+                name: { type: string }
+                phone: { type: string }
+                email: { type: string, format: email }
+                category: { type: string, enum: [delay, lost, damaged, overcharge, conduct, licence, other] }
+                description: { type: string, maxLength: 3000 }
+                priority: { type: string, enum: [normal, high, urgent] }
+      responses:
+        '201': { description: Complaint reference and status }
+  /public/complaints/{reference}:
+    get:
+      tags: [Public]
+      summary: Track a complaint by reference
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string }, example: CMP-2026-0001 }
+      responses:
+        '200': { description: Complaint with public timeline }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    apiSecret:
+      type: apiKey
+      in: header
+      name: X-API-Secret

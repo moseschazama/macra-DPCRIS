@@ -44,4 +44,29 @@ class AuditLogger
             return AuditLog::query()->create($data);
         });
     }
+
+    /**
+     * Recompute every hash in sequence and report the first tampered record.
+     *
+     * @return array{ok: bool, checked: int, broken_at: int|null}
+     */
+    public function verifyChain(): array
+    {
+        $checked = 0;
+        $previous = null;
+        $brokenAt = null;
+
+        foreach (AuditLog::query()->orderBy('id')->cursor() as $log) {
+            $checked++;
+
+            if ($log->prev_hash !== $previous || ! $log->verifyHash()) {
+                $brokenAt = $log->id;
+                break;
+            }
+
+            $previous = $log->hash;
+        }
+
+        return ['ok' => $brokenAt === null, 'checked' => $checked, 'broken_at' => $brokenAt];
+    }
 }

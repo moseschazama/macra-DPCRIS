@@ -1,0 +1,25 @@
+{
+    "name": "DPCRIS Field Agent",
+    "short_name": "DPCRIS Agent",
+    "description": "Offline-first parcel capture and event recording for licensed courier field agents in Malawi.",
+    "start_url": "/agent",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f1f5f9",
+    "theme_color": "#0f172a",
+    "icons": [
+        {
+            "src": "/icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-maskable.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "maskable"
+        }
+    ]
+}

@@ -14,9 +14,9 @@ DPCRIS connects postal and courier operators, field agents, senders and receiver
 | 4. Connect | Consumer tracking with identity verification, consent-based notifications, complaints, chatbot |
 | 5. Response | Compliance alerts, automated trace workflow, escalation, human decisions, audit trail |
 
-> **Status:** Foundation in place — planning baseline, Laravel 13 scaffold, database schema, domain models and core services. HTTP controllers, web/PWA interfaces, seeders, commands and feature tests are in progress.
+> **Status:** Production implementation in progress — the Laravel application includes tenant separation, parcel lifecycle, PWA capture, public tracking, complaints, evidence, risk/compliance monitoring, customer accounts and merchant operations.
 >
-> All demo data is synthetic and labelled **MOCK**. External services (SMS, WhatsApp, email delivery, MACRA licensing registry) are simulated for the challenge build.
+> External providers and third-party licensing registries remain integration boundaries until production credentials and operational approval are supplied.
 
 ## Technology stack
 
@@ -73,10 +73,19 @@ dpcris/
 Requirements: PHP 8.3+ (8.4 tested) with `pdo_sqlite`, `openssl`, `mbstring`, `fileinfo`, `curl`, `gd`, `zip`, `intl`; Node.js and npm; Composer.
 
 ```powershell
+.\scripts\setup-local.ps1
+.\scripts\start-local.ps1
+```
+
+Or run the native setup manually:
+
+```powershell
 composer install
 copy .env.example .env
 php artisan key:generate
+New-Item -ItemType File -Path database/database.sqlite -Force
 php artisan migrate --force
+php artisan db:seed --force
 npm install
 npm run build
 php artisan serve                 # http://127.0.0.1:8000  (health check: /up)

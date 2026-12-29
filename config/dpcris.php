@@ -5,6 +5,63 @@ return [
         'label' => 'DEMO DATA — MOCK',
         'password' => env('DPCRIS_DEMO_PASSWORD', 'Dpcris#2026'),
         'reveal_otp' => (bool) env('DPCRIS_REVEAL_OTP', true),
+        'simulated_delivery' => (bool) env('DPCRIS_SIMULATED_DELIVERY', true),
+        'accounts' => [
+            ['email' => 'macra.admin@dpcris.mw', 'role' => 'MACRA Administrator', 'note' => 'TOTP code: php artisan dpcris:totp macra.admin@dpcris.mw'],
+            ['email' => 'macra.officer@dpcris.mw', 'role' => 'MACRA Officer', 'note' => 'TOTP code: php artisan dpcris:totp macra.officer@dpcris.mw'],
+            ['email' => 'admin@mkc.mock', 'role' => 'Operator Administrator · MKC', 'note' => 'Password sign-in'],
+            ['email' => 'admin@mlk.mock', 'role' => 'Operator Administrator · MLK', 'note' => 'Password sign-in'],
+            ['email' => 'admin@mfl.mock', 'role' => 'Operator Administrator · MFL', 'note' => 'Password sign-in'],
+            ['email' => 'admin@mcd.mock', 'role' => 'Operator Administrator · MCD', 'note' => 'Password sign-in'],
+            ['email' => 'agent@mkc.mock', 'role' => 'Field Agent · MKC', 'note' => 'Operator portal and agent PWA'],
+            ['email' => 'consumer@demo.mock', 'role' => 'Consumer', 'note' => 'Public portal access'],
+        ],
+
+        'integrations' => [
+            'sms' => [
+                'driver' => env('DPCRIS_SMS_DRIVER', 'simulated'),
+                'africas_talking' => [
+                    'username' => env('AFRICAS_TALKING_USERNAME'),
+                    'api_key' => env('AFRICAS_TALKING_API_KEY'),
+                    'sender_id' => env('AFRICAS_TALKING_SENDER_ID'),
+                    'base_url' => env('AFRICAS_TALKING_BASE_URL', 'https://api.africastalking.com/version1'),
+                ],
+                'twilio' => [
+                    'account_sid' => env('TWILIO_ACCOUNT_SID'),
+                    'auth_token' => env('TWILIO_AUTH_TOKEN'),
+                    'from' => env('TWILIO_SMS_FROM'),
+                ],
+            ],
+            'whatsapp' => [
+                'driver' => env('DPCRIS_WHATSAPP_DRIVER', 'simulated'),
+                'twilio' => [
+                    'account_sid' => env('TWILIO_ACCOUNT_SID'),
+                    'auth_token' => env('TWILIO_AUTH_TOKEN'),
+                    'from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+265000000000'),
+                ],
+                'meta' => [
+                    'phone_number_id' => env('META_WHATSAPP_PHONE_NUMBER_ID'),
+                    'access_token' => env('META_WHATSAPP_ACCESS_TOKEN'),
+                    'api_version' => env('META_WHATSAPP_API_VERSION', 'v21.0'),
+                ],
+            ],
+            'licensing' => [
+                'driver' => env('DPCRIS_LICENSING_DRIVER', 'simulated'),
+                'api_url' => env('MACRA_LICENSING_API_URL'),
+                'api_key' => env('MACRA_LICENSING_API_KEY'),
+            ],
+            'payments' => [
+                'driver' => env('DPCRIS_PAYMENT_DRIVER', 'simulated'),
+                'paychangu' => [
+                    'secret_key' => env('PAYCHANGU_SECRET_KEY'),
+                    'base_url' => env('PAYCHANGU_BASE_URL', 'https://api.paychangu.com'),
+                ],
+                'flutterwave' => [
+                    'secret_key' => env('FLUTTERWAVE_SECRET_KEY'),
+                    'base_url' => env('FLUTTERWAVE_BASE_URL', 'https://api.flutterwave.com/v3'),
+                ],
+            ],
+        ],
     ],
 
     'permissions' => [
@@ -65,6 +122,11 @@ return [
             'label' => 'Consumer',
             'scope' => 'consumer',
             'permissions' => [],
+        ],
+        'merchant' => [
+            'label' => 'Merchant',
+            'scope' => 'merchant',
+            'permissions' => ['parcels.view', 'parcels.manage', 'imports.manage'],
         ],
     ],
 

@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\AuthenticateApiClient;
+use App\Http\Middleware\EnsureMfa;
+use App\Http\Middleware\EnsurePermission;
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +18,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'role' => EnsureRole::class,
+            'permission' => EnsurePermission::class,
+            'mfa' => EnsureMfa::class,
+            'api.client' => AuthenticateApiClient::class,
+        ]);
+
+        $middleware->web(append: [AssignRequestId::class]);
+        $middleware->api(append: [AssignRequestId::class]);
+
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

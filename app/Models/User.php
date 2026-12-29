@@ -80,6 +80,12 @@ class User extends Authenticatable
         return $this->hasOne(Customer::class);
     }
 
+    /** @return HasOne<Merchant, $this> */
+    public function merchant(): HasOne
+    {
+        return $this->hasOne(Merchant::class);
+    }
+
     public function hasRole(string $role): bool
     {
         return $this->roles->contains('name', $role);

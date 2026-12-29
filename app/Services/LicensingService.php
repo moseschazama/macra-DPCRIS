@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Operator;
 use App\Models\OperatorLicence;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 
 class LicensingService
 {
@@ -54,6 +56,30 @@ class LicensingService
      */
     public function fetchFromRegistry(Operator $operator): array
     {
+        if ((string) config('dpcris.integrations.licensing.driver', 'simulated') === 'http') {
+            $url = config('dpcris.integrations.licensing.api_url');
+            $key = config('dpcris.integrations.licensing.api_key');
+
+            if (! is_string($url) || $url === '' || ! is_string($key) || $key === '') {
+                throw new \RuntimeException('MACRA licensing API credentials are not configured.');
+            }
+
+            $response = Http::withToken($key)
+                ->acceptJson()
+                ->get(rtrim($url, '/').'/operators/'.rawurlencode($operator->short_code));
+            $response->throw();
+            $payload = $response->json();
+
+            if (! is_array($payload)) {
+                throw new \RuntimeException('MACRA licensing API returned an invalid response.');
+            }
+
+            return array_merge($payload, [
+                'holder' => $operator->name,
+                'registry' => 'macra-api',
+            ]);
+        }
+
         $records = (array) config('dpcris.mock_licensing', []);
         $code = strtoupper($operator->short_code);
 
@@ -90,7 +116,7 @@ class LicensingService
     public function statusAt(Operator|int $operator, mixed $at = null): array
     {
         $operatorId = $operator instanceof Operator ? $operator->id : $operator;
-        $at = $at ? \Illuminate\Support\Carbon::parse($at) : now();
+        $at = $at ? Carbon::parse($at) : now();
 
         $licence = OperatorLicence::query()
             ->where('operator_id', $operatorId)

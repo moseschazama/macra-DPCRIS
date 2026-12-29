@@ -38,6 +38,11 @@ class AuditLog extends Model
     /** @param array<string, mixed> $data */
     public static function hashFor(array $data, ?string $prevHash): string
     {
+        $meta = $data['meta'] ?? null;
+        if (is_string($meta)) {
+            $meta = json_decode($meta, true);
+        }
+
         $canonical = json_encode([
             'occurred_at' => Carbon::parse($data['occurred_at'] ?? now())->utc()->format('Y-m-d\TH:i:s\Z'),
             'actor_type' => (string) ($data['actor_type'] ?? 'system'),
@@ -49,7 +54,7 @@ class AuditLog extends Model
             'ip' => $data['ip'] ?? null,
             'user_agent' => $data['user_agent'] ?? null,
             'request_id' => $data['request_id'] ?? null,
-            'meta' => $data['meta'] ?? null,
+            'meta' => $meta,
             'prev_hash' => $prevHash,
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 

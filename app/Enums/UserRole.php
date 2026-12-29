@@ -10,6 +10,7 @@ enum UserRole: string
     case BranchManager = 'branch_manager';
     case Agent = 'agent';
     case Consumer = 'consumer';
+    case Merchant = 'merchant';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum UserRole: string
             self::BranchManager => 'Branch Manager',
             self::Agent => 'Field Agent',
             self::Consumer => 'Consumer',
+            self::Merchant => 'Merchant',
         };
     }
 
@@ -30,6 +32,7 @@ enum UserRole: string
             self::OperatorAdmin, self::BranchManager => 'operator.dashboard',
             self::Agent => 'agent.home',
             self::Consumer => 'portal.track',
+            self::Merchant => 'merchant.dashboard',
         };
     }
 

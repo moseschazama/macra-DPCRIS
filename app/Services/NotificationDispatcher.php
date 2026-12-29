@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ParcelEventType;
 use App\Models\Complaint;
 use App\Models\Consent;
+use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Operator;
 use App\Models\Parcel;
@@ -99,6 +100,7 @@ class NotificationDispatcher
                 $this->createNotification([
                     'operator_id' => $parcel->operator_id,
                     'parcel_id' => $parcel->id,
+                    'customer_id' => $this->customerIdFor($destination),
                     'channel' => $channel,
                     'template' => $type->value === 'registered' ? 'parcel_registered' : 'parcel_'.$type->value,
                     'subject' => $subject,
@@ -180,6 +182,7 @@ class NotificationDispatcher
             'operator_id' => $complaint->operator_id,
             'parcel_id' => $complaint->parcel_id,
             'complaint_id' => $complaint->id,
+            'customer_id' => $complaint->complainant_customer_id,
             'channel' => $channel,
             'template' => $template,
             'subject' => 'DPCRIS complaint '.$complaint->reference,
@@ -194,17 +197,18 @@ class NotificationDispatcher
     public function createNotification(array $attributes, ?string $recipient): Notification
     {
         $simulated = (bool) config('dpcris.demo.simulated_delivery', true);
+        $localInbox = app()->environment('local');
         $hash = $recipient !== null && $recipient !== ''
             ? hash('sha256', mb_strtolower(trim($recipient)))
             : null;
 
         return Notification::query()->create(array_merge([
             'public_id' => (string) Str::ulid(),
-            'status' => $simulated ? 'sent' : 'queued',
-            'provider' => $simulated ? 'simulated' : null,
-            'provider_message_id' => $simulated ? 'SIM-'.Str::upper(Str::random(10)) : null,
+            'status' => $localInbox ? 'sent' : 'queued',
+            'provider' => $localInbox ? 'local_inbox' : null,
+            'provider_message_id' => $localInbox ? 'LOCAL-'.Str::upper(Str::random(10)) : null,
             'queued_at' => now(),
-            'sent_at' => $simulated ? now() : null,
+            'sent_at' => $localInbox ? now() : null,
         ], $attributes, [
             'recipient_enc' => $this->pii->encrypt($recipient),
             'recipient_hash' => $hash,
@@ -221,6 +225,27 @@ class NotificationDispatcher
         }
 
         return ['name' => $parcel->receiver_name, 'phone' => $parcel->receiver_phone, 'email' => $parcel->receiver_email];
+    }
+
+    private function customerIdFor(?string $destination): ?int
+    {
+        if ($destination === null || trim($destination) === '') {
+            return null;
+        }
+
+        $normalized = mb_strtolower(trim($destination));
+        $hash = str_contains($normalized, '@')
+            ? $this->pii->hashEmail($normalized)
+            : $this->pii->hashPhone($normalized);
+
+        return Customer::query()
+            ->where(function ($query) use ($hash, $normalized) {
+                $query->where('phone_hash', $hash);
+                if (str_contains($normalized, '@')) {
+                    $query->orWhere('email_hash', $hash);
+                }
+            })
+            ->value('id');
     }
 
     /**
@@ -240,7 +265,7 @@ class NotificationDispatcher
             'in_transit' => "is in transit to {$destination}.",
             'arrived' => "has arrived at {$destination} and is ready for collection.",
             'collected' => 'has been collected. Thank you for using our service.',
-            'exception' => "has a delivery exception. The operator will contact you. Keep this tracking number for follow-up.",
+            'exception' => 'has a delivery exception. The operator will contact you. Keep this tracking number for follow-up.',
             'returned' => 'is being returned to the sender.',
             'cancelled' => 'registration has been cancelled.',
             default => 'has a status update.',

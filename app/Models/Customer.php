@@ -44,6 +44,12 @@ class Customer extends Model
         return $this->hasMany(Complaint::class, 'complainant_customer_id');
     }
 
+    /** @return HasMany<CustomerAddress, $this> */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class)->orderByDesc('is_default')->orderBy('label');
+    }
+
     /** @return Attribute<string|null, never> */
     protected function phone(): Attribute
     {
